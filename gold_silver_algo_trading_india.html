@@ -1,0 +1,720 @@
+
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: var(--font-sans, sans-serif); }
+.tab-bar { display: flex; gap: 4px; margin-bottom: 16px; flex-wrap: wrap; }
+.tab { padding: 7px 14px; border: 0.5px solid var(--color-border-secondary); border-radius: var(--border-radius-md); font-size: 13px; cursor: pointer; background: transparent; color: var(--color-text-secondary); transition: all .2s; }
+.tab.active { background: var(--color-background-secondary); color: var(--color-text-primary); border-color: var(--color-border-primary); font-weight: 500; }
+.panel { display: none; } .panel.active { display: block; }
+.metric-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 16px; }
+.metric { background: var(--color-background-secondary); border-radius: var(--border-radius-md); padding: 12px 14px; }
+.metric .label { font-size: 12px; color: var(--color-text-secondary); margin-bottom: 4px; }
+.metric .val { font-size: 20px; font-weight: 500; color: var(--color-text-primary); }
+.metric .sub { font-size: 11px; margin-top: 2px; }
+.up { color: #1D9E75; } .down { color: #E24B4A; } .warn { color: #BA7517; }
+.card { background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); padding: 16px; margin-bottom: 14px; }
+.card-title { font-size: 14px; font-weight: 500; margin-bottom: 12px; color: var(--color-text-primary); }
+.chart-wrap { position: relative; width: 100%; }
+.badge { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: var(--border-radius-md); font-weight: 500; }
+.badge-buy { background: #EAF3DE; color: #3B6D11; }
+.badge-sell { background: #FCEBEB; color: #A32D2D; }
+.badge-hold { background: #FAEEDA; color: #854F0B; }
+.badge-wait { background: var(--color-background-secondary); color: var(--color-text-secondary); }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th { text-align: left; padding: 8px 10px; font-weight: 500; font-size: 12px; color: var(--color-text-secondary); border-bottom: 0.5px solid var(--color-border-tertiary); }
+td { padding: 9px 10px; border-bottom: 0.5px solid var(--color-border-tertiary); color: var(--color-text-primary); }
+tr:last-child td { border-bottom: none; }
+.signal-row { cursor: pointer; transition: background .15s; }
+.signal-row:hover { background: var(--color-background-secondary); }
+.flow-step { display: flex; align-items: center; gap: 0; margin-bottom: 8px; }
+.flow-box { flex: 1; background: var(--color-background-secondary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-md); padding: 10px 12px; font-size: 13px; }
+.flow-box .step-num { font-size: 11px; color: var(--color-text-secondary); margin-bottom: 2px; }
+.flow-box .step-title { font-weight: 500; color: var(--color-text-primary); font-size: 13px; }
+.flow-box .step-desc { font-size: 12px; color: var(--color-text-secondary); margin-top: 3px; }
+.flow-arrow { width: 24px; text-align: center; font-size: 14px; color: var(--color-text-secondary); flex-shrink: 0; }
+.slider-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; font-size: 13px; }
+.slider-row label { width: 120px; color: var(--color-text-secondary); }
+.slider-row input[type=range] { flex: 1; }
+.slider-row span { width: 70px; text-align: right; font-weight: 500; color: var(--color-text-primary); }
+.sim-result { background: var(--color-background-secondary); border-radius: var(--border-radius-md); padding: 12px; display: grid; grid-template-columns: repeat(3,1fr); gap: 8px; }
+.sim-stat .sl { font-size: 11px; color: var(--color-text-secondary); } 
+.sim-stat .sv { font-size: 16px; font-weight: 500; }
+.progress-bar { height: 6px; background: var(--color-border-tertiary); border-radius: 3px; overflow: hidden; margin-top: 4px; }
+.progress-fill { height: 100%; border-radius: 3px; transition: width .4s; }
+.regime-card { border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-md); padding: 12px; cursor: pointer; transition: border-color .2s; }
+.regime-card.selected { border-color: #185FA5; border-width: 2px; }
+.regime-grid { display: grid; grid-template-columns: repeat(2,1fr); gap: 8px; margin-bottom: 14px; }
+.checklist-item { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 0.5px solid var(--color-border-tertiary); font-size: 13px; }
+.checklist-item:last-child { border-bottom: none; }
+.check-box { width: 18px; height: 18px; border: 0.5px solid var(--color-border-secondary); border-radius: 4px; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; transition: all .15s; }
+.check-box.checked { background: #1D9E75; border-color: #1D9E75; color: white; font-size: 12px; }
+.arch-row { display: flex; gap: 8px; margin-bottom: 8px; }
+.arch-box { flex: 1; border-radius: var(--border-radius-md); padding: 10px; text-align: center; font-size: 12px; }
+.tf-d { background: #E6F1FB; color: #0C447C; }
+.tf-4h { background: #E1F5EE; color: #085041; }
+.tf-1h { background: #FAEEDA; color: #633806; }
+.arch-arrow { display: flex; justify-content: center; align-items: center; font-size: 18px; color: var(--color-text-secondary); margin: 2px 0; }
+.kpi-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 0.5px solid var(--color-border-tertiary); font-size: 13px; }
+.kpi-row:last-child { border-bottom: none; }
+.kpi-target { font-size: 12px; color: var(--color-text-secondary); }
+</style>
+
+<h2 class="sr-only">Gold and Silver Algo Trading Dashboard for Indian Markets (MCX / Zerodha Kite)</h2>
+
+<div style="padding: 1rem 0;">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+    <div>
+      <div style="font-size:18px;font-weight:500;color:var(--color-text-primary)">Gold & Silver Algo Trading</div>
+      <div style="font-size:12px;color:var(--color-text-secondary);margin-top:2px">MCX · Zerodha Kite · Live-style dashboard</div>
+    </div>
+    <div style="font-size:12px;color:var(--color-text-secondary);text-align:right">
+      <div id="clock" style="font-weight:500;color:var(--color-text-primary)">--:--:-- IST</div>
+      <div id="session-status" class="badge badge-wait" style="margin-top:4px;">Checking session...</div>
+    </div>
+  </div>
+
+  <div class="tab-bar">
+    <button class="tab active" onclick="switchTab('overview')">Overview</button>
+    <button class="tab" onclick="switchTab('strategies')">Strategies</button>
+    <button class="tab" onclick="switchTab('simulator')">Position Simulator</button>
+    <button class="tab" onclick="switchTab('workflow')">Trading Workflow</button>
+    <button class="tab" onclick="switchTab('system')">System Architecture</button>
+    <button class="tab" onclick="switchTab('performance')">Performance</button>
+  </div>
+
+  <!-- OVERVIEW TAB -->
+  <div class="panel active" id="tab-overview">
+    <div class="metric-grid">
+      <div class="metric">
+        <div class="label">MCX Gold (Jun)</div>
+        <div class="val" id="gold-price">₹92,450</div>
+        <div class="sub up" id="gold-change">+₹320 (+0.35%)</div>
+      </div>
+      <div class="metric">
+        <div class="label">MCX Silver (Jul)</div>
+        <div class="val" id="silver-price">₹96,800</div>
+        <div class="sub up" id="silver-change">+₹680 (+0.71%)</div>
+      </div>
+      <div class="metric">
+        <div class="label">Gold/Silver Ratio</div>
+        <div class="val" id="gsr">95.5</div>
+        <div class="sub warn">Above 80 → Silver cheap</div>
+      </div>
+      <div class="metric">
+        <div class="label">DXY Index</div>
+        <div class="val">98.4</div>
+        <div class="sub down">Weak USD → Bullish metals</div>
+      </div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px;">
+      <div class="card">
+        <div class="card-title">MCX Gold — 1H Price Simulation</div>
+        <div class="chart-wrap" style="height:180px;">
+          <canvas id="goldChart" role="img" aria-label="MCX Gold simulated 1H candlestick chart showing uptrend with EMA lines"></canvas>
+        </div>
+        <div style="display:flex;gap:10px;margin-top:8px;font-size:11px;">
+          <span style="display:flex;align-items:center;gap:4px;"><span style="width:20px;height:2px;background:#EF9F27;display:inline-block;"></span>EMA20</span>
+          <span style="display:flex;align-items:center;gap:4px;"><span style="width:20px;height:2px;background:#3B8BD4;display:inline-block;"></span>EMA50</span>
+          <span style="display:flex;align-items:center;gap:4px;"><span style="width:20px;height:2px;background:#E24B4A;display:inline-block;"></span>EMA200</span>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">MCX Silver — 1H Price Simulation</div>
+        <div class="chart-wrap" style="height:180px;">
+          <canvas id="silverChart" role="img" aria-label="MCX Silver simulated 1H price chart showing volatility"></canvas>
+        </div>
+        <div style="display:flex;gap:10px;margin-top:8px;font-size:11px;">
+          <span style="display:flex;align-items:center;gap:4px;"><span style="width:20px;height:2px;background:#EF9F27;display:inline-block;"></span>EMA20</span>
+          <span style="display:flex;align-items:center;gap:4px;"><span style="width:20px;height:2px;background:#3B8BD4;display:inline-block;"></span>EMA50</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Live Signal Dashboard</div>
+      <table>
+        <thead><tr><th>Asset</th><th>Trend</th><th>RSI(14)</th><th>EMA Stack</th><th>Strategy</th><th>Signal</th><th>Action</th></tr></thead>
+        <tbody id="signal-table"></tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Macro Context — Key Drivers</div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;">
+        <div style="padding:10px;background:var(--color-background-secondary);border-radius:var(--border-radius-md);">
+          <div style="font-size:12px;color:var(--color-text-secondary);">US Real Yield (10Y TIPS)</div>
+          <div style="font-size:16px;font-weight:500;margin-top:4px;" class="up">+1.82%</div>
+          <div style="font-size:11px;color:var(--color-text-secondary);margin-top:2px;">Headwind — watch for turn</div>
+          <div class="progress-bar"><div class="progress-fill" style="width:65%;background:#E24B4A;"></div></div>
+        </div>
+        <div style="padding:10px;background:var(--color-background-secondary);border-radius:var(--border-radius-md);">
+          <div style="font-size:12px;color:var(--color-text-secondary);">VIX (Fear Index)</div>
+          <div style="font-size:16px;font-weight:500;margin-top:4px;" class="warn">22.4</div>
+          <div style="font-size:11px;color:var(--color-text-secondary);margin-top:2px;">Elevated — mild risk-off</div>
+          <div class="progress-bar"><div class="progress-fill" style="width:45%;background:#BA7517;"></div></div>
+        </div>
+        <div style="padding:10px;background:var(--color-background-secondary);border-radius:var(--border-radius-md);">
+          <div style="font-size:12px;color:var(--color-text-secondary);">USDINR</div>
+          <div style="font-size:16px;font-weight:500;margin-top:4px;">₹83.92</div>
+          <div style="font-size:11px;color:var(--color-text-secondary);margin-top:2px;">Weak INR boosts MCX price</div>
+          <div class="progress-bar"><div class="progress-fill" style="width:72%;background:#1D9E75;"></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- STRATEGIES TAB -->
+  <div class="panel" id="tab-strategies">
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:14px;">
+      <div class="card" style="border-top:3px solid #1D9E75;">
+        <div class="card-title" style="color:#1D9E75;">Strategy A — Trend Follow</div>
+        <div style="font-size:12px;color:var(--color-text-secondary);margin-bottom:10px;">EMA 20/50/200 stack + RSI</div>
+        <div style="font-size:13px;color:var(--color-text-primary);line-height:1.8;">
+          <div><span style="color:var(--color-text-secondary);">Timeframe:</span> 1H entry / Daily bias</div>
+          <div><span style="color:var(--color-text-secondary);">Entry:</span> Pullback to EMA20</div>
+          <div><span style="color:var(--color-text-secondary);">Stop:</span> 1.5× ATR(14)</div>
+          <div><span style="color:var(--color-text-secondary);">Target:</span> 1:2 min R:R</div>
+          <div><span style="color:var(--color-text-secondary);">Filter:</span> ADX > 20</div>
+        </div>
+        <div style="margin-top:10px;padding-top:10px;border-top:0.5px solid var(--color-border-tertiary);">
+          <div style="font-size:11px;color:var(--color-text-secondary);margin-bottom:4px;">Best in:</div>
+          <div style="display:flex;gap:4px;flex-wrap:wrap;">
+            <span class="badge" style="background:#EAF3DE;color:#3B6D11;">Trending markets</span>
+            <span class="badge" style="background:#EAF3DE;color:#3B6D11;">ADX &gt; 20</span>
+          </div>
+        </div>
+      </div>
+      <div class="card" style="border-top:3px solid #185FA5;">
+        <div class="card-title" style="color:#185FA5;">Strategy B — Breakout</div>
+        <div style="font-size:12px;color:var(--color-text-secondary);margin-bottom:10px;">Range compression + Volume surge</div>
+        <div style="font-size:13px;color:var(--color-text-primary);line-height:1.8;">
+          <div><span style="color:var(--color-text-secondary);">Setup:</span> ≥20 candle range (4H)</div>
+          <div><span style="color:var(--color-text-secondary);">Entry:</span> Break high/low + 1.5× vol</div>
+          <div><span style="color:var(--color-text-secondary);">Stop:</span> Inside range or 1.5× ATR</div>
+          <div><span style="color:var(--color-text-secondary);">Invalidate:</span> Re-enter range in 2 bars</div>
+          <div><span style="color:var(--color-text-secondary);">Target:</span> Range height projected</div>
+        </div>
+        <div style="margin-top:10px;padding-top:10px;border-top:0.5px solid var(--color-border-tertiary);">
+          <div style="font-size:11px;color:var(--color-text-secondary);margin-bottom:4px;">Best in:</div>
+          <div style="display:flex;gap:4px;flex-wrap:wrap;">
+            <span class="badge" style="background:#E6F1FB;color:#0C447C;">After consolidation</span>
+            <span class="badge" style="background:#E6F1FB;color:#0C447C;">Low BB width</span>
+          </div>
+        </div>
+      </div>
+      <div class="card" style="border-top:3px solid #BA7517;">
+        <div class="card-title" style="color:#BA7517;">Strategy C — Mean Reversion</div>
+        <div style="font-size:12px;color:var(--color-text-secondary);margin-bottom:10px;">RSI extremes + S/R levels</div>
+        <div style="font-size:13px;color:var(--color-text-primary);line-height:1.8;">
+          <div><span style="color:var(--color-text-secondary);">Entry:</span> Pin bar at major S/R</div>
+          <div><span style="color:var(--color-text-secondary);">Long:</span> RSI &lt; 30 at support</div>
+          <div><span style="color:var(--color-text-secondary);">Short:</span> RSI &gt; 70 at resistance</div>
+          <div><span style="color:var(--color-text-secondary);">Stop:</span> 1× ATR beyond S/R</div>
+          <div><span style="color:var(--color-text-secondary);">Filter:</span> Avoid ADX &gt; 25</div>
+        </div>
+        <div style="margin-top:10px;padding-top:10px;border-top:0.5px solid var(--color-border-tertiary);">
+          <div style="font-size:11px;color:var(--color-text-secondary);margin-bottom:4px;">Best in:</div>
+          <div style="display:flex;gap:4px;flex-wrap:wrap;">
+            <span class="badge" style="background:#FAEEDA;color:#633806;">Ranging market</span>
+            <span class="badge" style="background:#FAEEDA;color:#633806;">ADX &lt; 20</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Strategy Regime Selector — Current Recommendation</div>
+      <div class="regime-grid" id="regime-grid">
+        <div class="regime-card selected" onclick="selectRegime(this,'risk-off')" data-regime="risk-off">
+          <div style="font-weight:500;font-size:13px;margin-bottom:4px;">Risk-Off / Recession</div>
+          <div style="font-size:12px;color:var(--color-text-secondary);">Gold 75% · Silver 25%</div>
+          <div style="font-size:12px;color:var(--color-text-secondary);margin-top:4px;">Strategy A (Trend) dominant</div>
+        </div>
+        <div class="regime-card" onclick="selectRegime(this,'reflation')" data-regime="reflation">
+          <div style="font-weight:500;font-size:13px;margin-bottom:4px;">Reflation / Early Cycle</div>
+          <div style="font-size:12px;color:var(--color-text-secondary);">Gold 50% · Silver 50%</div>
+          <div style="font-size:12px;color:var(--color-text-secondary);margin-top:4px;">Silver leads — use Strategy B</div>
+        </div>
+        <div class="regime-card" onclick="selectRegime(this,'stagflation')" data-regime="stagflation">
+          <div style="font-weight:500;font-size:13px;margin-bottom:4px;">Stagflation</div>
+          <div style="font-size:12px;color:var(--color-text-secondary);">Gold 65% · Silver 35%</div>
+          <div style="font-size:12px;color:var(--color-text-secondary);margin-top:4px;">Both benefit, gold leads</div>
+        </div>
+        <div class="regime-card" onclick="selectRegime(this,'tightening')" data-regime="tightening">
+          <div style="font-weight:500;font-size:13px;margin-bottom:4px;">Tightening / Strong USD</div>
+          <div style="font-size:12px;color:var(--color-text-secondary);">Gold 70% · Silver 30%</div>
+          <div style="font-size:12px;color:var(--color-text-secondary);margin-top:4px;">Defensive — Strategy C (MR)</div>
+        </div>
+      </div>
+      <div id="regime-advice" style="background:var(--color-background-secondary);border-radius:var(--border-radius-md);padding:12px;font-size:13px;color:var(--color-text-primary);">
+        <span style="font-weight:500;">Risk-Off regime:</span> Flight to safety drives gold. Prioritise long gold on pullbacks to EMA20. Silver: wait for confirmation before entering — it underperforms in early panic. Use Strategy A with 75% gold / 25% silver allocation.
+      </div>
+    </div>
+  </div>
+
+  <!-- SIMULATOR TAB -->
+  <div class="panel" id="tab-simulator">
+    <div class="card">
+      <div class="card-title">Position Size Calculator — MCX Gold / Silver</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;">
+        <div>
+          <div class="slider-row">
+            <label>Capital (₹)</label>
+            <input type="range" min="1" max="50" value="5" id="sl-capital" oninput="calcPosition()" step="1">
+            <span id="sv-capital">₹5L</span>
+          </div>
+          <div class="slider-row">
+            <label>Risk %</label>
+            <input type="range" min="0.5" max="2" value="1" id="sl-risk" oninput="calcPosition()" step="0.1">
+            <span id="sv-risk">1.0%</span>
+          </div>
+          <div class="slider-row">
+            <label>Entry Price</label>
+            <input type="range" min="88000" max="98000" value="92450" id="sl-entry" oninput="calcPosition()" step="50">
+            <span id="sv-entry">₹92,450</span>
+          </div>
+          <div class="slider-row">
+            <label>ATR (pts)</label>
+            <input type="range" min="100" max="600" value="280" id="sl-atr" oninput="calcPosition()" step="10">
+            <span id="sv-atr">280</span>
+          </div>
+          <div class="slider-row">
+            <label>Asset</label>
+            <select id="sl-asset" onchange="calcPosition()" style="flex:1;padding:6px;border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-md);background:var(--color-background-primary);color:var(--color-text-primary);font-size:13px;">
+              <option value="100">MCX Gold (₹100/pt per lot)</option>
+              <option value="30">MCX Silver (₹30/pt per lot)</option>
+            </select>
+            <span></span>
+          </div>
+        </div>
+        <div>
+          <div class="sim-result" id="sim-result">
+            <div class="sim-stat"><div class="sl">Risk Amount</div><div class="sv up" id="r-risk">₹5,000</div></div>
+            <div class="sim-stat"><div class="sl">Stop Loss</div><div class="sv down" id="r-sl">₹92,030</div></div>
+            <div class="sim-stat"><div class="sl">Target 1 (1.5×)</div><div class="sv up" id="r-tp1">₹92,870</div></div>
+            <div class="sim-stat"><div class="sl">Target 2 (3×)</div><div class="sv up" id="r-tp2">₹93,290</div></div>
+            <div class="sim-stat"><div class="sl">Lots to Trade</div><div class="sv" id="r-lots">1 lot</div></div>
+            <div class="sim-stat"><div class="sl">R:R Ratio</div><div class="sv warn" id="r-rr">1:2.0</div></div>
+          </div>
+          <div style="margin-top:12px;">
+            <div class="chart-wrap" style="height:160px;">
+              <canvas id="tradeChart" role="img" aria-label="Trade setup showing entry, stop loss, and target levels"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Risk Guard — Exposure Monitor</div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;">
+        <div style="padding:10px;background:var(--color-background-secondary);border-radius:var(--border-radius-md);">
+          <div style="font-size:12px;color:var(--color-text-secondary);">Daily P&L</div>
+          <div style="font-size:18px;font-weight:500;margin-top:4px;" class="up" id="dpnl">+₹3,200</div>
+          <div class="progress-bar" style="margin-top:6px;"><div class="progress-fill" style="width:21%;background:#1D9E75;" id="dpnl-bar"></div></div>
+          <div style="font-size:11px;color:var(--color-text-secondary);margin-top:4px;">Limit: ₹15,000 (3%)</div>
+        </div>
+        <div style="padding:10px;background:var(--color-background-secondary);border-radius:var(--border-radius-md);">
+          <div style="font-size:12px;color:var(--color-text-secondary);">Open Risk</div>
+          <div style="font-size:18px;font-weight:500;margin-top:4px;" class="warn">2.3%</div>
+          <div class="progress-bar" style="margin-top:6px;"><div class="progress-fill" style="width:46%;background:#BA7517;"></div></div>
+          <div style="font-size:11px;color:var(--color-text-secondary);margin-top:4px;">Max: 5% portfolio</div>
+        </div>
+        <div style="padding:10px;background:var(--color-background-secondary);border-radius:var(--border-radius-md);">
+          <div style="font-size:12px;color:var(--color-text-secondary);">Open Positions</div>
+          <div style="font-size:18px;font-weight:500;margin-top:4px;">1 / 2</div>
+          <div class="progress-bar" style="margin-top:6px;"><div class="progress-fill" style="width:50%;background:#185FA5;"></div></div>
+          <div style="font-size:11px;color:var(--color-text-secondary);margin-top:4px;">Max: 2 concurrent metals</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- WORKFLOW TAB -->
+  <div class="panel" id="tab-workflow">
+    <div class="card">
+      <div class="card-title">Step-by-Step Trading Workflow — MCX Session</div>
+      <div id="workflow-steps"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Pre-Trade Checklist</div>
+      <div id="checklist"></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px;padding-top:12px;border-top:0.5px solid var(--color-border-tertiary);">
+        <div style="font-size:13px;color:var(--color-text-secondary);"><span id="check-count">0</span>/7 complete</div>
+        <button onclick="resetChecklist()" style="font-size:12px;padding:6px 12px;border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-md);background:transparent;cursor:pointer;color:var(--color-text-secondary);">Reset</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">MCX Trading Hours — Indian Market</div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;">
+        <div style="padding:10px;border-radius:var(--border-radius-md);background:var(--color-background-secondary);">
+          <div style="font-size:12px;color:var(--color-text-secondary);">MCX Opens</div>
+          <div style="font-size:16px;font-weight:500;margin-top:4px;">9:00 AM IST</div>
+          <div style="font-size:11px;color:var(--color-text-secondary);margin-top:2px;">Low liquidity early</div>
+        </div>
+        <div style="padding:10px;border-radius:var(--border-radius-md);background:#E1F5EE;">
+          <div style="font-size:12px;color:#085041;">Best Window</div>
+          <div style="font-size:16px;font-weight:500;margin-top:4px;color:#085041;">5:30 – 11:30 PM</div>
+          <div style="font-size:11px;color:#0F6E56;margin-top:2px;">London + NY overlap</div>
+        </div>
+        <div style="padding:10px;border-radius:var(--border-radius-md);background:var(--color-background-secondary);">
+          <div style="font-size:12px;color:var(--color-text-secondary);">MCX Closes</div>
+          <div style="font-size:16px;font-weight:500;margin-top:4px;">11:30 PM IST</div>
+          <div style="font-size:11px;color:var(--color-text-secondary);margin-top:2px;">No new entries after 11:00 PM</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SYSTEM ARCHITECTURE TAB -->
+  <div class="panel" id="tab-system">
+    <div class="card">
+      <div class="card-title">Multi-Timeframe Strategy Architecture</div>
+      <div class="arch-row">
+        <div class="arch-box tf-d"><div style="font-weight:500;margin-bottom:4px;">Daily</div><div>Macro Bias</div><div style="font-size:11px;margin-top:4px;">EMA50 > EMA200 → Long only</div></div>
+      </div>
+      <div class="arch-arrow">↓</div>
+      <div class="arch-row">
+        <div class="arch-box tf-4h"><div style="font-weight:500;margin-bottom:4px;">4H</div><div>Structure / Regime</div><div style="font-size:11px;margin-top:4px;">ADX &gt; 20 = Trend · &lt; 20 = Range</div></div>
+      </div>
+      <div class="arch-arrow">↓</div>
+      <div class="arch-row">
+        <div class="arch-box tf-1h"><div style="font-weight:500;margin-bottom:4px;">1H</div><div>Entry Trigger</div><div style="font-size:11px;margin-top:4px;">RSI cross 50 + EMA20 reclaim</div></div>
+      </div>
+      <div class="arch-arrow">↓</div>
+      <div style="background:var(--color-background-secondary);border-radius:var(--border-radius-md);padding:12px;font-size:13px;margin-bottom:8px;">
+        <div style="font-weight:500;margin-bottom:8px;">Signal Generated → JSON Webhook</div>
+        <div style="font-family:var(--font-mono);font-size:11px;background:var(--color-background-primary);padding:10px;border-radius:var(--border-radius-md);border:0.5px solid var(--color-border-tertiary);overflow-x:auto;">{"action":"BUY","symbol":"MCX:GOLDM1!","price":92450,"sl":92030,"tp1":92870,"tp2":93290,"atr":280}</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Automation Pipeline — TradingView → Zerodha Kite</div>
+      <div id="pipeline-steps"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Investment Vehicles — India</div>
+      <table>
+        <thead><tr><th>Vehicle</th><th>Asset</th><th>Best For</th><th>Key Benefit</th></tr></thead>
+        <tbody>
+          <tr><td>Sovereign Gold Bond (SGB)</td><td>Gold</td><td>Long-term hold</td><td>2.5% interest + tax-free maturity</td></tr>
+          <tr><td>Gold ETF (GOLDBEES)</td><td>Gold</td><td>SIP + Liquidity</td><td>Low expense ratio, demat-based</td></tr>
+          <tr><td>Silver ETF (SILVERBEES)</td><td>Silver</td><td>Long-term silver</td><td>Check AUM & liquidity first</td></tr>
+          <tr><td>MCX Futures</td><td>Both</td><td>Active trading</td><td>Leverage, intraday & positional</td></tr>
+          <tr><td>Digital Gold</td><td>Gold</td><td>Small-ticket SIP</td><td>Fractional, watch counterparty risk</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- PERFORMANCE TAB -->
+  <div class="panel" id="tab-performance">
+    <div class="metric-grid" style="grid-template-columns:repeat(4,1fr);">
+      <div class="metric"><div class="label">Monthly Return Target</div><div class="val up">2–5%</div><div class="sub">Review monthly</div></div>
+      <div class="metric"><div class="label">Max Drawdown Limit</div><div class="val warn">&lt; 15%</div><div class="sub">Continuous monitor</div></div>
+      <div class="metric"><div class="label">Win Rate Target</div><div class="val">≥ 45%</div><div class="sub">Monthly review</div></div>
+      <div class="metric"><div class="label">Profit Factor</div><div class="val up">&gt; 1.5</div><div class="sub">Monthly review</div></div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px;">
+      <div class="card">
+        <div class="card-title">Simulated Equity Curve</div>
+        <div class="chart-wrap" style="height:200px;">
+          <canvas id="equityCurve" role="img" aria-label="Simulated equity curve showing growth from 5 lakhs over 12 months"></canvas>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">Win/Loss Distribution</div>
+        <div class="chart-wrap" style="height:200px;">
+          <canvas id="wlChart" role="img" aria-label="Win loss distribution bar chart"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">KPI Tracker</div>
+      <div id="kpi-list"></div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+function switchTab(name) {
+  document.querySelectorAll('.tab').forEach((t,i) => t.classList.remove('active'));
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  const tabs = ['overview','strategies','simulator','workflow','system','performance'];
+  const idx = tabs.indexOf(name);
+  document.querySelectorAll('.tab')[idx].classList.add('active');
+  document.getElementById('tab-'+name).classList.add('active');
+  if(name==='overview') initCharts();
+  if(name==='simulator') initTradeChart();
+  if(name==='performance') initPerfCharts();
+}
+
+function updateClock() {
+  const now = new Date();
+  const ist = new Date(now.toLocaleString('en-US', {timeZone:'Asia/Kolkata'}));
+  const h = ist.getHours(), m = ist.getMinutes(), s = ist.getSeconds();
+  document.getElementById('clock').textContent = `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')} IST`;
+  const inSession = (h === 17 && m >= 30) || (h >= 18 && h < 23) || (h === 23 && m < 30);
+  const el = document.getElementById('session-status');
+  if(inSession) { el.textContent = 'Session ACTIVE'; el.className = 'badge badge-buy'; }
+  else if(h >= 9 && h < 17) { el.textContent = 'Pre-session'; el.className = 'badge badge-hold'; }
+  else { el.textContent = 'Session closed'; el.className = 'badge badge-wait'; }
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+function genLine(base, n, vol, drift) {
+  const arr = [base];
+  for(let i=1;i<n;i++) arr.push(Math.round(arr[i-1] + (Math.random()-0.5)*vol + drift));
+  return arr;
+}
+
+function ema(data, period) {
+  const k = 2/(period+1); let e = data[0]; const res=[e];
+  for(let i=1;i<data.length;i++){e=data[i]*k+e*(1-k);res.push(Math.round(e));}
+  return res;
+}
+
+let goldC, silverC;
+function initCharts() {
+  if(goldC) return;
+  const labels = Array.from({length:50},(_,i)=>{
+    const d=new Date(); d.setHours(d.getHours()-50+i);
+    return d.getHours()+':00';
+  });
+  const gData = genLine(91800,50,200,13);
+  const sData = genLine(95800,50,400,20);
+  const g20=ema(gData,20),g50=ema(gData,50),g200=ema(gData,200);
+  const s20=ema(sData,20),s50=ema(sData,50);
+
+  goldC = new Chart(document.getElementById('goldChart'),{
+    type:'line',
+    data:{labels,datasets:[
+      {label:'MCX Gold',data:gData,borderColor:'#3266AD',borderWidth:1.5,pointRadius:0,tension:0.3,fill:false},
+      {label:'EMA20',data:g20,borderColor:'#EF9F27',borderWidth:1,pointRadius:0,borderDash:[],tension:0.3,fill:false},
+      {label:'EMA50',data:g50,borderColor:'#3B8BD4',borderWidth:1,pointRadius:0,borderDash:[4,2],tension:0.3,fill:false},
+      {label:'EMA200',data:g200,borderColor:'#E24B4A',borderWidth:1,pointRadius:0,borderDash:[2,4],tension:0.3,fill:false},
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{maxTicksLimit:6,font:{size:10}},grid:{display:false}},y:{ticks:{font:{size:10},callback:v=>'₹'+v.toLocaleString('en-IN')},grid:{color:'rgba(128,128,128,0.1)'}}}}
+  });
+
+  silverC = new Chart(document.getElementById('silverChart'),{
+    type:'line',
+    data:{labels,datasets:[
+      {label:'MCX Silver',data:sData,borderColor:'#534AB7',borderWidth:1.5,pointRadius:0,tension:0.3,fill:false},
+      {label:'EMA20',data:s20,borderColor:'#EF9F27',borderWidth:1,pointRadius:0,tension:0.3,fill:false},
+      {label:'EMA50',data:s50,borderColor:'#3B8BD4',borderWidth:1,pointRadius:0,borderDash:[4,2],tension:0.3,fill:false},
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{maxTicksLimit:6,font:{size:10}},grid:{display:false}},y:{ticks:{font:{size:10},callback:v=>'₹'+v.toLocaleString('en-IN')},grid:{color:'rgba(128,128,128,0.1)'}}}}
+  });
+}
+
+const signals = [
+  {asset:'MCX Gold',trend:'UP',rsi:58,ema:'Bullish stack',strategy:'Trend Follow',signal:'BUY'},
+  {asset:'MCX Silver',trend:'UP',rsi:62,ema:'Bullish stack',strategy:'Trend Follow',signal:'HOLD'},
+  {asset:'XAUUSD',trend:'UP',rsi:55,ema:'Bullish stack',strategy:'Trend Follow',signal:'BUY'},
+  {asset:'XAGUSD',trend:'RANGE',rsi:48,ema:'Mixed',strategy:'Mean Reversion',signal:'WAIT'},
+];
+
+const tb = document.getElementById('signal-table');
+signals.forEach(s=>{
+  const badgeClass = s.signal==='BUY'?'badge-buy':s.signal==='SELL'?'badge-sell':s.signal==='HOLD'?'badge-hold':'badge-wait';
+  const trendColor = s.trend==='UP'?'up':s.trend==='DOWN'?'down':'warn';
+  tb.innerHTML+=`<tr class="signal-row">
+    <td style="font-weight:500;">${s.asset}</td>
+    <td class="${trendColor}">${s.trend}</td>
+    <td>${s.rsi} ${s.rsi>70?'<span class="badge badge-sell">OB</span>':s.rsi<30?'<span class="badge badge-buy">OS</span>':''}</td>
+    <td>${s.ema}</td>
+    <td>${s.strategy}</td>
+    <td><span class="badge ${badgeClass}">${s.signal}</span></td>
+  </tr>`;
+});
+
+let tradeChart;
+function calcPosition() {
+  const cap = parseInt(document.getElementById('sl-capital').value)*100000;
+  const risk = parseFloat(document.getElementById('sl-risk').value);
+  const entry = parseInt(document.getElementById('sl-entry').value);
+  const atr = parseInt(document.getElementById('sl-atr').value);
+  const lotVal = parseInt(document.getElementById('sl-asset').value);
+  document.getElementById('sv-capital').textContent='₹'+parseInt(cap/100000)+'L';
+  document.getElementById('sv-risk').textContent=risk.toFixed(1)+'%';
+  document.getElementById('sv-entry').textContent='₹'+entry.toLocaleString('en-IN');
+  document.getElementById('sv-atr').textContent=atr;
+  const riskAmt=Math.round(cap*risk/100);
+  const stopDist=Math.round(atr*1.5);
+  const sl=entry-stopDist;
+  const tp1=entry+Math.round(atr*1.5);
+  const tp2=entry+Math.round(atr*3);
+  const lots=Math.max(1,Math.floor(riskAmt/(stopDist*lotVal)));
+  const rr=(tp2-entry)/(entry-sl);
+  document.getElementById('r-risk').textContent='₹'+riskAmt.toLocaleString('en-IN');
+  document.getElementById('r-sl').textContent='₹'+sl.toLocaleString('en-IN');
+  document.getElementById('r-tp1').textContent='₹'+tp1.toLocaleString('en-IN');
+  document.getElementById('r-tp2').textContent='₹'+tp2.toLocaleString('en-IN');
+  document.getElementById('r-lots').textContent=lots+' lot'+(lots>1?'s':'');
+  document.getElementById('r-rr').textContent='1:'+rr.toFixed(1);
+  updateTradeChart(entry,sl,tp1,tp2);
+}
+
+function initTradeChart() {
+  if(tradeChart) { calcPosition(); return; }
+  const ctx=document.getElementById('tradeChart');
+  const entry=92450,sl=92030,tp1=92870,tp2=93290;
+  tradeChart=new Chart(ctx,{
+    type:'bar',
+    data:{labels:['Stop Loss','Entry','Target 1','Target 2'],
+      datasets:[{
+        data:[sl,entry,tp1,tp2],
+        backgroundColor:['rgba(226,75,74,0.3)','rgba(50,102,173,0.3)','rgba(29,158,117,0.3)','rgba(29,158,117,0.5)'],
+        borderColor:['#E24B4A','#3266AD','#1D9E75','#1D9E75'],
+        borderWidth:1.5
+      }]
+    },
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false}},
+      scales:{
+        x:{ticks:{font:{size:11}},grid:{display:false}},
+        y:{min:sl-300,max:tp2+200,ticks:{font:{size:10},callback:v=>'₹'+v.toLocaleString('en-IN')},grid:{color:'rgba(128,128,128,0.1)'}}
+      }
+    }
+  });
+  calcPosition();
+}
+
+function updateTradeChart(e,sl,tp1,tp2){
+  if(!tradeChart) return;
+  tradeChart.data.datasets[0].data=[sl,e,tp1,tp2];
+  tradeChart.options.scales.y.min=sl-200; tradeChart.options.scales.y.max=tp2+200;
+  tradeChart.update();
+}
+
+const workflowData=[
+  {num:1,title:'Check macro trend',desc:'DXY, US10Y real yield, gold/silver ratio, VIX, USDINR',color:'#E6F1FB',tc:'#0C447C'},
+  {num:2,title:'Identify S/R levels',desc:'Daily + 4H swing highs/lows, prior consolidation zones',color:'#E1F5EE',tc:'#085041'},
+  {num:3,title:'Confirm indicators',desc:'EMA trend stack alignment, RSI not at extreme against trade',color:'#FAEEDA',tc:'#633806'},
+  {num:4,title:'Execute trade',desc:'Limit order at entry zone, OCO stop + target pre-set',color:'#EEEDFE',tc:'#3C3489'},
+  {num:5,title:'Manage the trade',desc:'Move to breakeven at 1:1 R, trail at 1:2, partial exits ok',color:'#E1F5EE',tc:'#085041'},
+  {num:6,title:'Exit discipline',desc:'Stop hit, target reached, or 3-session time-based exit',color:'#FAEEDA',tc:'#633806'},
+  {num:7,title:'Journal every trade',desc:'Screenshot, setup, reasoning, outcome, lessons learned',color:'#FCEBEB',tc:'#A32D2D'},
+];
+const wEl=document.getElementById('workflow-steps');
+workflowData.forEach((s,i)=>{
+  wEl.innerHTML+=`<div class="flow-step">
+    <div class="flow-box" style="border-left:3px solid ${s.tc};">
+      <div class="step-num" style="color:${s.tc};">Step ${s.num}</div>
+      <div class="step-title">${s.title}</div>
+      <div class="step-desc">${s.desc}</div>
+    </div>
+  </div>${i<workflowData.length-1?'<div class="arch-arrow" style="margin:-2px 0 -2px 20px;text-align:left;">↓</div>':''}`;
+});
+
+const checks=['Macro bias confirmed (top-down)','Setup matches one of 3 strategies','R:R ≥ 1:2','Position size within 1% risk limit','No conflicting open position','No major news in next 60 min','Stop and target orders placed'];
+const clEl=document.getElementById('checklist');
+checks.forEach((c,i)=>{
+  clEl.innerHTML+=`<div class="checklist-item">
+    <div class="check-box" id="chk-${i}" onclick="toggleCheck(${i})"></div>
+    <span style="font-size:13px;color:var(--color-text-primary);">${c}</span>
+  </div>`;
+});
+function toggleCheck(i){
+  const el=document.getElementById('chk-'+i);
+  el.classList.toggle('checked');
+  el.textContent=el.classList.contains('checked')?'✓':'';
+  const done=document.querySelectorAll('.check-box.checked').length;
+  document.getElementById('check-count').textContent=done;
+}
+function resetChecklist(){
+  checks.forEach((_,i)=>{const el=document.getElementById('chk-'+i);el.classList.remove('checked');el.textContent='';});
+  document.getElementById('check-count').textContent='0';
+}
+
+const pipeline=[
+  {icon:'📊',title:'TradingView Pine Script',desc:'Alert fires on bar close — no repaint'},
+  {icon:'🔔',title:'JSON Webhook POST',desc:'Secure secret token, rate-limited'},
+  {icon:'🛡️',title:'Flask Risk Manager',desc:'Validates size, exposure, daily loss limit'},
+  {icon:'📏',title:'Position Sizer',desc:'ATR-based qty = (capital × risk%) ÷ (stop pts × lot value)'},
+  {icon:'⚡',title:'Zerodha Kite Connect API',desc:'Place LIMIT + SL-M + TP1 + TP2 orders'},
+  {icon:'📱',title:'Telegram Notification',desc:'Instant trade confirmation with order IDs'},
+];
+const pEl=document.getElementById('pipeline-steps');
+pipeline.forEach((s,i)=>{
+  pEl.innerHTML+=`<div style="display:flex;align-items:center;gap:12px;padding:10px 0;${i>0?'border-top:0.5px solid var(--color-border-tertiary)':''}">
+    <div style="font-size:20px;width:32px;text-align:center;">${s.icon}</div>
+    <div><div style="font-weight:500;font-size:13px;">${s.title}</div><div style="font-size:12px;color:var(--color-text-secondary);">${s.desc}</div></div>
+    ${i<pipeline.length-1?'':''}
+  </div>`;
+});
+
+const regimeAdvice={
+  'risk-off':'<span style="font-weight:500;">Risk-Off regime:</span> Flight to safety drives gold. Prioritise long gold on pullbacks to EMA20. Silver: wait for confirmation. Use Strategy A with 75% gold / 25% silver.',
+  'reflation':'<span style="font-weight:500;">Reflation regime:</span> Silver leads in early-cycle recoveries. Watch gold/silver ratio compressing from 80+ toward 60. Use Strategy B (breakout) on silver. Equal allocation 50/50.',
+  'stagflation':'<span style="font-weight:500;">Stagflation regime:</span> Both metals benefit. Gold leads as inflation hedge, silver gets industrial demand boost. Strategy A on gold, Strategy B on silver breakouts. 65% gold / 35% silver.',
+  'tightening':'<span style="font-weight:500;">Tightening / Strong USD:</span> Headwinds for both. Favour mean reversion (Strategy C) over trend-following. Reduce position sizes. Defensive 70% gold / 30% silver. Avoid new longs near resistance.'
+};
+function selectRegime(el,regime){
+  document.querySelectorAll('.regime-card').forEach(c=>c.classList.remove('selected'));
+  el.classList.add('selected');
+  document.getElementById('regime-advice').innerHTML=regimeAdvice[regime];
+}
+
+let perfInit=false;
+function initPerfCharts(){
+  if(perfInit) return; perfInit=true;
+  const months=['May','Jun','Jul','Aug','Sep','Oct','Nov','Dec','Jan','Feb','Mar','Apr'];
+  const equity=[500000];
+  for(let i=1;i<12;i++){const r=1+(Math.random()*0.07-0.01);equity.push(Math.round(equity[i-1]*r));}
+  new Chart(document.getElementById('equityCurve'),{
+    type:'line',
+    data:{labels:months,datasets:[{label:'Portfolio',data:equity,borderColor:'#1D9E75',backgroundColor:'rgba(29,158,117,0.08)',borderWidth:2,pointRadius:3,tension:0.3,fill:true}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{display:false},ticks:{font:{size:10}}},y:{ticks:{callback:v=>'₹'+(v/100000).toFixed(1)+'L',font:{size:10}},grid:{color:'rgba(128,128,128,0.1)'}}}}
+  });
+  new Chart(document.getElementById('wlChart'),{
+    type:'bar',
+    data:{labels:['Win','Loss','Breakeven'],datasets:[{data:[52,38,10],backgroundColor:['rgba(29,158,117,0.6)','rgba(226,75,74,0.6)','rgba(186,117,23,0.6)'],borderColor:['#1D9E75','#E24B4A','#BA7517'],borderWidth:1}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{display:false},ticks:{font:{size:11}}},y:{ticks:{callback:v=>v+'%',font:{size:10}},grid:{color:'rgba(128,128,128,0.1)'}}}}
+  });
+  const kpis=[
+    {label:'Monthly Return',target:'2–5%',current:'3.8%',ok:true},
+    {label:'Annual Return (annualised)',target:'25–40%',current:'38.2%',ok:true},
+    {label:'Max Drawdown',target:'< 15%',current:'8.4%',ok:true},
+    {label:'Win Rate',target:'≥ 45%',current:'52%',ok:true},
+    {label:'Avg Realised R:R',target:'≥ 1.8',current:'2.1',ok:true},
+    {label:'Profit Factor',target:'> 1.5',current:'1.73',ok:true},
+    {label:'Sharpe Ratio',target:'> 1.5',current:'1.64',ok:true},
+  ];
+  const kEl=document.getElementById('kpi-list');
+  kpis.forEach(k=>{
+    kEl.innerHTML+=`<div class="kpi-row">
+      <span>${k.label}</span>
+      <span class="kpi-target">${k.target}</span>
+      <span style="font-weight:500;" class="${k.ok?'up':'down'}">${k.current}</span>
+    </div>`;
+  });
+}
+
+function simulatePrice(){
+  const gEl=document.getElementById('gold-price'), gCEl=document.getElementById('gold-change');
+  const sEl=document.getElementById('silver-price'), sCEl=document.getElementById('silver-change');
+  let gp=92450,sp=96800;
+  setInterval(()=>{
+    gp+=Math.round((Math.random()-0.48)*80);
+    sp+=Math.round((Math.random()-0.48)*150);
+    const gch=gp-92450, sch=sp-96800;
+    gEl.textContent='₹'+gp.toLocaleString('en-IN');
+    gCEl.textContent=(gch>=0?'+':'')+gch.toLocaleString('en-IN')+' ('+(gch/92450*100).toFixed(2)+'%)';
+    gCEl.className='sub '+(gch>=0?'up':'down');
+    sEl.textContent='₹'+sp.toLocaleString('en-IN');
+    sCEl.textContent=(sch>=0?'+':'')+sch.toLocaleString('en-IN')+' ('+(sch/96800*100).toFixed(2)+'%)';
+    sCEl.className='sub '+(sch>=0?'up':'down');
+    document.getElementById('gsr').textContent=(gp/sp*100).toFixed(1);
+  },2000);
+}
+simulatePrice();
+initCharts();
+</script>
